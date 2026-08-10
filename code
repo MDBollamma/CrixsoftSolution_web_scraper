@@ -1,0 +1,41 @@
+import requests
+from bs4 import BeautifulSoup
+import csv
+
+def scrape_quotes(base_url):
+    page = 1
+    all_data = []
+
+    while True:
+        url = f"{base_url}/page/{page}/"
+        response = requests.get(url)
+
+        if response.status_code != 200:
+            break
+
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        quotes = soup.find_all("span", class_="text")
+        authors = soup.find_all("small", class_="author")
+
+        if not quotes:
+            break
+
+        for q, a in zip(quotes, authors):
+            all_data.append([q.text, a.text])
+
+        page += 1
+
+    return all_data
+
+def save_to_csv(data, filename="quotes.csv"):
+    with open(filename, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Quote", "Author"])
+        writer.writerows(data)
+
+if __name__ == "__main__":
+    base_url = "http://quotes.toscrape.com"
+    scraped_data = scrape_quotes(base_url)
+    save_to_csv(scraped_data)
+    print(f"Scraped {len(scraped_data)} quotes and saved to quotes.csv")
